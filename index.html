@@ -950,9 +950,46 @@ document.getElementById('tbody').addEventListener('change', e => {
   updateProgress();
 });
 
+function populateFilters() {
+  const uniq = (arr) => [...new Set(arr)].sort();
+
+  // Makes
+  const selMake = document.getElementById('sel-make');
+  uniq(CARS.map(c => c.make)).forEach(v => {
+    selMake.innerHTML += `<option value="${v}">${v}</option>`;
+  });
+
+  // Types
+  const selType = document.getElementById('sel-type');
+  uniq(CARS.map(c => c.type)).forEach(v => {
+    selType.innerHTML += `<option value="${v}">${v}</option>`;
+  });
+
+  // Countries
+  const selCountry = document.getElementById('sel-country');
+  uniq(CARS.map(c => c.country)).forEach(v => {
+    selCountry.innerHTML += `<option value="${v}">${v}</option>`;
+  });
+
+  // Collections — split "Autoshow, Wheelspin" into individual tokens
+  const selColl = document.getElementById('sel-coll');
+  const collTokens = new Set();
+  CARS.forEach(c => c.collection.split(',').forEach(t => collTokens.add(t.trim())));
+  [...collTokens].sort().forEach(v => {
+    selColl.innerHTML += `<option value="${v}">${v}</option>`;
+  });
+
+  // Add-Ons
+  const selAddon = document.getElementById('sel-addon');
+  const addonVals = new Set(CARS.map(c => c.addons).filter(Boolean));
+  [...addonVals].sort().forEach(v => {
+    selAddon.innerHTML += `<option value="${v}">${v}</option>`;
+  });
+}
 // ── INIT ──
 loadState();
 updateProgress();
+populateFilters();
 renderRows(CARS);
   </script>
 </body>
