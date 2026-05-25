@@ -876,6 +876,84 @@
   {id:616, make:"Wuling", name:"Wuling Hongguang Mini EV", year:2022, type:"Hot Hatch", carClass:"D", pi:100, country:"China", collection:"Autoshow, Wheelspin", addons:null},
   {id:617, make:"Zenvo", name:"Zenvo TSR-S", year:2019, type:"Hypercars", carClass:"R", pi:906, country:"Denmark", collection:"Autoshow, Wheelspin", addons:null}
 ];
+  
+// ── STATE ──
+const TOTAL = CARS.length;
+const LS_KEY = 'fh6tracker_v1';
+
+let state = { garage: new Set(), photo: new Set() };
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return;
+    const obj = JSON.parse(raw);
+    state.garage = new Set(obj.garage || []);
+    state.photo  = new Set(obj.photo  || []);
+  } catch(e) {}
+}
+
+function saveState() {
+  localStorage.setItem(LS_KEY, JSON.stringify({
+    garage: [...state.garage],
+    photo:  [...state.photo]
+  }));
+}
+
+// ── RENDER ──
+function renderRows(cars) {
+  const tbody = document.getElementById('tbody');
+  if (!cars.length) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:40px;color:#555">Aucune voiture trouvée</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = cars.map(c => {
+    const hasG = state.garage.has(c.id);
+    const hasP = state.photo.has(c.id);
+    const dim  = !hasG && !hasP ? ' dim' : '';
+    return `<tr class="car-row${dim}" data-id="${c.id}">
+      <td class="td-make">${c.make}</td>
+      <td class="td-model">${c.name} <span class="yr">${c.year}</span></td>
+      <td class="td-type">${c.type}</td>
+      <td class="td-class"><span class="badge bd-${c.carClass}">${c.pi} ${c.carClass}</span></td>
+      <td class="td-country">${c.country}</td>
+      <td class="td-coll">${c.collection}</td>
+      <td class="td-addon">${c.addons || '—'}</td>
+      <td class="td-chk"><input type="checkbox" class="chk-g" data-id="${c.id}"${hasG?' checked':''}></td>
+      <td class="td-chk"><input type="checkbox" class="chk-p" data-id="${c.id}"${hasP?' checked':''}></td>
+    </tr>`;
+  }).join('');
+}
+
+function updateProgress() {
+  const g = state.garage.size;
+  const p = state.photo.size;
+  document.getElementById('lbl-g').textContent  = `${g} / ${TOTAL}`;
+  document.getElementById('lbl-p').textContent  = `${p} / ${TOTAL}`;
+  document.getElementById('fill-g').style.width = `${(g/TOTAL*100).toFixed(1)}%`;
+  document.getElementById('fill-p').style.width = `${(p/TOTAL*100).toFixed(1)}%`;
+}
+
+// Delegated click on tbody for checkboxes
+document.getElementById('tbody').addEventListener('change', e => {
+  const el = e.target;
+  if (!el.classList.contains('chk-g') && !el.classList.contains('chk-p')) return;
+  const id  = +el.dataset.id;
+  const set = el.classList.contains('chk-g') ? state.garage : state.photo;
+  el.checked ? set.add(id) : set.delete(id);
+  // toggle dim on row
+  const row = el.closest('tr');
+  const hasG = state.garage.has(id);
+  const hasP = state.photo.has(id);
+  row.classList.toggle('dim', !hasG && !hasP);
+  saveState();
+  updateProgress();
+});
+
+// ── INIT ──
+loadState();
+updateProgress();
+renderRows(CARS);
   </script>
 </body>
 </html>
