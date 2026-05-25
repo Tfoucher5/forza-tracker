@@ -1089,6 +1089,46 @@ document.querySelector('thead tr').addEventListener('click', e => {
   th.textContent += sortDir === 1 ? ' ↑' : ' ↓';
   applyFilters();
 });
+document.getElementById('btn-export').addEventListener('click', () => {
+  const data = {
+    version: 1,
+    date: new Date().toISOString().slice(0, 10),
+    garage: [...state.garage],
+    photo:  [...state.photo]
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = Object.assign(document.createElement('a'), {
+    href: url, download: `fh6-sauvegarde-${data.date}.json`
+  });
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('btn-import-trigger').addEventListener('click', () => {
+  document.getElementById('file-import').click();
+});
+
+document.getElementById('file-import').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const obj = JSON.parse(ev.target.result);
+      state.garage = new Set(obj.garage || []);
+      state.photo  = new Set(obj.photo  || []);
+      saveState();
+      updateProgress();
+      applyFilters();
+      alert(`Sauvegarde importée : ${state.garage.size} voitures au garage, ${state.photo.size} photographiées.`);
+    } catch(err) {
+      alert('Erreur : fichier JSON invalide.');
+    }
+    e.target.value = ''; // reset so same file can be re-imported
+  };
+  reader.readAsText(file);
+});
 // ── INIT ──
 loadState();
 updateProgress();
