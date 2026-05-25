@@ -986,11 +986,95 @@ function populateFilters() {
     selAddon.innerHTML += `<option value="${v}">${v}</option>`;
   });
 }
+// ── FILTER STATE ──
+let fState = {
+  search: '', make: '', type: '', carClass: '', country: '',
+  coll: '', addon: '', noGarage: false, noPhoto: false
+};
+
+// ── SORT STATE ──
+let sortCol = 'make';
+let sortDir = 1; // 1=asc, -1=desc
+
+function applyFilters() {
+  const s = fState.search.toLowerCase().trim();
+
+  let result = CARS.filter(c => {
+    if (s && !c.make.toLowerCase().includes(s) && !c.name.toLowerCase().includes(s)) return false;
+    if (fState.make      && c.make     !== fState.make)     return false;
+    if (fState.type      && c.type     !== fState.type)     return false;
+    if (fState.carClass  && c.carClass !== fState.carClass) return false;
+    if (fState.country   && c.country  !== fState.country)  return false;
+    if (fState.coll      && !c.collection.includes(fState.coll)) return false;
+    if (fState.addon     && c.addons   !== fState.addon)    return false;
+    if (fState.noGarage  && state.garage.has(c.id))         return false;
+    if (fState.noPhoto   && state.photo.has(c.id))          return false;
+    return true;
+  });
+
+  // Sort
+  result.sort((a, b) => {
+    let va, vb;
+    if (sortCol === 'pi') { va = a.pi; vb = b.pi; }
+    else if (sortCol === 'garage') { va = state.garage.has(a.id)?1:0; vb = state.garage.has(b.id)?1:0; }
+    else if (sortCol === 'photo')  { va = state.photo.has(a.id)?1:0;  vb = state.photo.has(b.id)?1:0; }
+    else { va = (a[sortCol]||'').toString().toLowerCase(); vb = (b[sortCol]||'').toString().toLowerCase(); }
+    if (va < vb) return -sortDir;
+    if (va > vb) return  sortDir;
+    return 0;
+  });
+
+  document.getElementById('result-count').textContent =
+    result.length === CARS.length ? '' : `${result.length} résultat${result.length!==1?'s':''}`;
+
+  renderRows(result);
+}
+
+document.getElementById('flt-search').addEventListener('input', e => {
+  fState.search = e.target.value; applyFilters();
+});
+document.getElementById('sel-make').addEventListener('change', e => {
+  fState.make = e.target.value; applyFilters();
+});
+document.getElementById('sel-type').addEventListener('change', e => {
+  fState.type = e.target.value; applyFilters();
+});
+document.getElementById('sel-class').addEventListener('change', e => {
+  fState.carClass = e.target.value; applyFilters();
+});
+document.getElementById('sel-country').addEventListener('change', e => {
+  fState.country = e.target.value; applyFilters();
+});
+document.getElementById('sel-coll').addEventListener('change', e => {
+  fState.coll = e.target.value; applyFilters();
+});
+document.getElementById('sel-addon').addEventListener('change', e => {
+  fState.addon = e.target.value; applyFilters();
+});
+document.getElementById('btn-no-garage').addEventListener('click', function() {
+  fState.noGarage = !fState.noGarage;
+  this.classList.toggle('active', fState.noGarage);
+  applyFilters();
+});
+document.getElementById('btn-no-photo').addEventListener('click', function() {
+  fState.noPhoto = !fState.noPhoto;
+  this.classList.toggle('active', fState.noPhoto);
+  applyFilters();
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  fState = { search:'', make:'', type:'', carClass:'', country:'', coll:'', addon:'', noGarage:false, noPhoto:false };
+  document.getElementById('flt-search').value = '';
+  ['sel-make','sel-type','sel-class','sel-country','sel-coll','sel-addon']
+    .forEach(id => document.getElementById(id).value = '');
+  document.getElementById('btn-no-garage').classList.remove('active');
+  document.getElementById('btn-no-photo').classList.remove('active');
+  applyFilters();
+});
 // ── INIT ──
 loadState();
 updateProgress();
 populateFilters();
-renderRows(CARS);
+applyFilters();
   </script>
 </body>
 </html>
