@@ -103,6 +103,7 @@
       background: var(--bg-tertiary); border-color: var(--border);
       color: var(--text-muted);
     }
+    #btn-autosave.linked { border-color: #2e7d32; color: #81c784; }
     .sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; }
 
     /* ── TABLE ── */
@@ -191,6 +192,7 @@
         <button class="btn-action" id="btn-export">📤 Exporter</button>
         <button class="btn-action" id="btn-import-trigger">📥 Importer</button>
         <input type="file" id="file-import" accept=".json" hidden>
+        <button class="btn-action" id="btn-autosave">📂 Lier sauvegarde</button>
       </div>
     </div>
     <div id="hd-progress">
@@ -898,6 +900,7 @@ function saveState() {
     garage: [...state.garage],
     photo:  [...state.photo]
   }));
+  writeAutoSave();
 }
 
 // ── RENDER ──
@@ -986,6 +989,35 @@ function populateFilters() {
     selAddon.innerHTML += `<option value="${v}">${v}</option>`;
   });
 }
+// ── AUTO-SAVE TO FILE ──
+let autoSaveHandle = null;
+
+async function linkAutoSave() {
+  try {
+    autoSaveHandle = await window.showSaveFilePicker({
+      suggestedName: 'fh6-autosave.json',
+      types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }]
+    });
+    document.getElementById('btn-autosave').classList.add('linked');
+    document.getElementById('btn-autosave').textContent = '💾 Auto-save actif';
+    writeAutoSave();
+  } catch(e) {
+    if (e.name !== 'AbortError') alert('Impossible de lier le fichier : ' + e.message);
+  }
+}
+
+async function writeAutoSave() {
+  if (!autoSaveHandle) return;
+  try {
+    const data = { version: 1, date: new Date().toISOString().slice(0, 10),
+      garage: [...state.garage], photo: [...state.photo] };
+    const writable = await autoSaveHandle.createWritable();
+    await writable.write(JSON.stringify(data, null, 2));
+    await writable.close();
+  } catch(e) { console.warn('Auto-save:', e); }
+}
+
+document.getElementById('btn-autosave').addEventListener('click', linkAutoSave);
 // ── FILTER STATE ──
 let fState = {
   search: '', make: '', type: '', carClass: '', country: '',
