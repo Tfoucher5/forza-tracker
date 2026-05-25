@@ -1070,6 +1070,25 @@ document.getElementById('btn-reset').addEventListener('click', () => {
   document.getElementById('btn-no-photo').classList.remove('active');
   applyFilters();
 });
+document.querySelector('thead tr').addEventListener('click', e => {
+  const th = e.target.closest('th');
+  if (!th || !th.dataset.col) return;
+  const col = th.dataset.col;
+  if (sortCol === col) {
+    sortDir = -sortDir;
+  } else {
+    sortCol = col;
+    sortDir = 1;
+  }
+  // Update header arrows
+  document.querySelectorAll('thead th').forEach(t => {
+    t.classList.remove('sorted');
+    t.textContent = t.textContent.replace(/ [↑↓]$/, '');
+  });
+  th.classList.add('sorted');
+  th.textContent += sortDir === 1 ? ' ↑' : ' ↓';
+  applyFilters();
+});
 // ── INIT ──
 loadState();
 updateProgress();
